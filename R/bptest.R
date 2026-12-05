@@ -22,7 +22,7 @@ bptest <- function(formula, varformula = NULL, studentize = TRUE,
       do.call("model.frame", list(formula = formula, data = data, weights = weights))
     }
     y <- model.response(mf)
-    X <- model.matrix(formula, data = data)
+    X <- model.matrix(terms(mf), mf)
     Z <- if(is.null(varformula)) X
            else model.matrix(varformula, data = data)
     wts <- model.weights(mf)
@@ -30,12 +30,12 @@ bptest <- function(formula, varformula = NULL, studentize = TRUE,
   if(is.null(wts)) wts <- rep.int(1, NROW(X))
 
   ## only use complete cases that are in both models
-  if(!(all(c(row.names(X) %in% row.names(Z), row.names(Z) %in% row.names(X))))) {
-    allnames <- row.names(X)[row.names(X) %in% row.names(Z)]
-    wts <- wts[row.names(X) %in% row.names(Z)]
-    X <- X[allnames,]
-    Z <- Z[allnames,]
-    y <- y[allnames]
+  if(!identical(row.names(X), row.names(Z))) {
+    keep <- row.names(X) %in% row.names(Z)
+    Z <- Z[match(row.names(X)[keep], row.names(Z)), , drop = FALSE]
+    X <- X[keep, , drop = FALSE]
+    y <- y[keep]
+    wts <- wts[keep]
   }
 
   ## need at least one intercept plus one regressor
